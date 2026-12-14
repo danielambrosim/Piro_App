@@ -152,7 +152,7 @@ Detalhes na seção 7.
 
 ### Etapa 4 — Ficha inicial + RAG (≈1–2 dias, em 5 passos com aprovação)
 Detalhes na seção 8.
-1. **4a.** Ficha inicial (intake) física e emocional com botões, sem RAG ainda.
+1. **4a.** ✅ (2026-12-14) Ficha inicial para todo mundo: corpo → onde/desde quando/água/comida, em `dialog.intake`, apagada no fim. Guia simples em `docs/RAG-EXPLICADO.md`.
 2. **4b.** Sinais de alerta em regras fixas (`redflags.js`) com testes.
 3. **4c.** Base de conhecimento curada (`knowledge/`) com fonte, data e licença de cada trecho.
 4. **4d.** Busca local (BM25 primeiro) e orientações com fonte no resumo.

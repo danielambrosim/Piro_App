@@ -27,6 +27,10 @@ function setup() {
   return { d, said };
 }
 
+// Ficha para quem está com dor: corpo → onde → desde quando → água → comida → escala.
+const FICHA_DOR = ['dor', 'cabeca', 'hoje', 'sim', 'sim'];
+function fillFicha(d, ids = FICHA_DOR) { for (const id of ids) assert.equal(d.choose(id), true, id); }
+
 test('fluxo completo e as 3 faixas', () => {
   for (const [n, band, mood] of [[2, 'leve', 'happy'], [5, 'moderado', 'curious'], [9, 'alto', 'worried']]) {
     const { d, said } = setup();
@@ -38,6 +42,8 @@ test('fluxo completo e as 3 faixas', () => {
     mock.timers.tick(TIMING.greeting);
     assert.equal(d.state, S.SCANNING);
     mock.timers.tick(TIMING.scan);
+    assert.equal(d.state, S.BODY, 'todo mundo passa pela ficha');
+    fillFicha(d);
     assert.equal(d.state, S.ASK_PAIN);
     assert.equal(d.answer(11), false);
     assert.equal(d.answer(n), true);
@@ -55,6 +61,7 @@ test('sem rosto >3 s pausa e retoma; <3 s não pausa', () => {
   const { d } = setup();
   d.faceFound();
   for (const ms of [TIMING.faceHold, TIMING.greeting, TIMING.scan]) mock.timers.tick(ms);
+  fillFicha(d);
   assert.equal(d.state, S.ASK_PAIN);
   d.faceLost();
   mock.timers.tick(2000);
@@ -120,11 +127,12 @@ function toScanEnd(d, frames) {
   mock.timers.tick(TIMING.scan);
 }
 
-test('expressão neutra: vai direto para a escala de dor', () => {
+test('expressão neutra: vai direto para a ficha (corpo)', () => {
   mock.timers.enable({ apis: ['setTimeout'] });
   const u = ui2(); const d = createDialog(u); d.start(); d.cameraChanged(true);
   toScanEnd(d, Array(20).fill(neutral));
-  assert.equal(d.state, S.ASK_PAIN);
+  assert.equal(d.state, S.BODY);
+  assert.equal(u.log.said.at(-1), TEXT.bodyFirst);
   mock.timers.reset();
 });
 
@@ -151,13 +159,15 @@ test('check-in completo → corpo → dor; convite só 1 vez', () => {
   d.choose('continue');
   assert.equal(d.state, S.BODY);
   d.choose('dor');
+  assert.equal(d.state, S.INTAKE);
+  fillFicha(d, FICHA_DOR.slice(1));
   assert.equal(d.state, S.ASK_PAIN);
   d.answer(8); mock.timers.tick(TIMING.answered); mock.timers.tick(TIMING.advice);
   assert.equal(d.state, S.IDLE);
   d.restart(); mock.timers.tick(TIMING.greeting);
   for (const f of Array(20).fill(tired)) d.expression(f);
   mock.timers.tick(TIMING.scan);
-  assert.equal(d.state, S.ASK_PAIN, 'não convida de novo na mesma sessão');
+  assert.equal(d.state, S.BODY, 'não convida de novo na mesma sessão');
   mock.timers.reset();
 });
 
@@ -177,7 +187,7 @@ test('texto com risco vai para CRISIS; "agora não" pula o check-in', () => {
   u = ui2(); d = createDialog(u); d.start(); d.cameraChanged(true);
   d.debugForceCheckin(); toScanEnd(d, []);
   d.choose('no');
-  assert.equal(d.state, S.ASK_PAIN);
+  assert.equal(d.state, S.BODY);
   mock.timers.reset();
 });
 
@@ -197,14 +207,61 @@ test('corpo "bem" encerra com mensagem e volta ao início', () => {
   mock.timers.reset();
 });
 
-test('depois do check-in, a escala de dor não comenta sorriso', () => {
+test('depois do convite ao check-in, a ficha não comenta sorriso', () => {
   mock.timers.enable({ apis: ['setTimeout'] });
   const u = ui2(); const d = createDialog(u); d.start(); d.cameraChanged(true);
   d.debugForceCheckin();
   toScanEnd(d, Array(20).fill({ ...neutral, smile: 0.8 }));
   assert.equal(d.state, S.OFFER_CHECKIN);
   d.choose('no');
+  assert.equal(d.state, S.BODY);
+  assert.equal(u.log.said.at(-1), TEXT.bodyFirst);
+  mock.timers.reset();
+});
+
+// ---------- Ficha inicial (Etapa 4a) ----------
+
+test('ficha com dor pergunta onde, desde quando, água e comida; depois a escala', () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const u = ui2(); const d = createDialog(u); d.start(); d.cameraChanged(true);
+  toScanEnd(d, Array(20).fill(neutral));
+  d.choose('dor');
+  const keys = [];
+  for (const id of FICHA_DOR.slice(1)) {
+    assert.equal(d.state, S.INTAKE);
+    assert.equal(d.choose('xyz'), false, 'opção que não existe é recusada');
+    keys.push(d.intakeKey);
+    d.choose(id);
+  }
+  assert.deepEqual(keys, ['onde', 'desde', 'agua', 'comida']);
+  assert.deepEqual(d.intake, { body: 'dor', onde: 'cabeca', desde: 'hoje', agua: 'sim', comida: 'sim' });
   assert.equal(d.state, S.ASK_PAIN);
-  assert.equal(u.log.said.at(-1), TEXT.askPain);
+  mock.timers.reset();
+});
+
+test('ficha com cansaço não pergunta "onde" e termina no conselho de cansaço; a ficha some no fim', () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const u = ui2(); const d = createDialog(u); d.start(); d.cameraChanged(true);
+  toScanEnd(d, Array(20).fill(neutral));
+  d.choose('cansaco');
+  const keys = [];
+  for (const id of ['dias', 'pouca', 'pouco']) { keys.push(d.intakeKey); d.choose(id); }
+  assert.deepEqual(keys, ['desde', 'agua', 'comida']);
+  assert.equal(d.state, S.CLOSING);
+  assert.equal(u.log.said.at(-1), TEXT.closing.cansaco);
+  assert.equal(d.intake.desde, 'dias');
+  mock.timers.tick(TIMING.advice);
+  assert.equal(d.state, S.IDLE);
+  assert.deepEqual(d.intake, {}, 'nada fica guardado depois da conversa');
+  mock.timers.reset();
+});
+
+test('corpo "bem" pula a ficha; sorriso no scan aparece na pergunta do corpo', () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const u = ui2(); const d = createDialog(u); d.start(); d.cameraChanged(true);
+  toScanEnd(d, Array(20).fill({ ...neutral, smile: 0.8 }));
+  assert.equal(u.log.said.at(-1), TEXT.smile + TEXT.bodyFirst);
+  d.choose('bem');
+  assert.equal(d.state, S.CLOSING);
   mock.timers.reset();
 });

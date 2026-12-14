@@ -120,7 +120,15 @@ requestAnimationFrame(drawLoop);
 // ---------- Câmera ----------
 let modelReady = null; // carrega o modelo uma vez só
 
+let turningOn = false; // clique duplo em "Ligar câmera" não inicia a detecção duas vezes
+
 async function turnCameraOn() {
+  if (turningOn) return;
+  turningOn = true;
+  try { await turnCameraOnOnce(); } finally { turningOn = false; }
+}
+
+async function turnCameraOnOnce() {
   $('camNotice').hidden = true;
   $('camError').hidden = true;
   setStatus('Ligando câmera…', 'wait');

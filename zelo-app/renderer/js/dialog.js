@@ -1,7 +1,8 @@
 // Máquina de estados da conversa. Sem DOM: a interface entra por `ui` (dá para testar no Node).
-// IDLE → (rosto ~1 s) GREETING → SCANNING → ASK_PAIN → ANSWERED → ADVICE → IDLE
-// Se o scan sugerir pouca energia ou desânimo (1 vez por sessão de câmera):
-//   SCANNING → OFFER_CHECKIN → CHECKIN (4 perguntas) → CHECKIN_TEXT → SUMMARY → BODY → ASK_PAIN | CLOSING
+// IDLE → (rosto ~1 s) GREETING → SCANNING → BODY (ficha) → INTAKE (perguntas) → ASK_PAIN → ANSWERED → ADVICE → IDLE
+//   BODY "bem" → CLOSING; ficha sem dor → CLOSING.
+// Se o scan sugerir pouca energia ou desânimo (1 vez por sessão de câmera), antes da ficha:
+//   SCANNING → OFFER_CHECKIN → CHECKIN (4 perguntas) → CHECKIN_TEXT → SUMMARY → BODY
 // Texto com sinal de risco → CRISIS (mostra CVV 188 / SAMU 192).
 // Sem rosto por mais de 3 s → PAUSED (menos enquanto a pessoa escreve ou lê); rosto volta → retoma.
 // Nada aqui é diagnóstico: a expressão só decide se o Zelo PERGUNTA; o resumo repete o que a pessoa marcou.
@@ -89,11 +90,29 @@ export const TEXT = {
   cvv: 'Precisa conversar agora? O CVV atende 24 horas, de graça, pelo telefone 188.',
   continue: 'Continuar',
   body: 'Se estiver tudo bem pra você, queria saber também do seu corpo. Como ele está agora?',
+  bodyFirst: 'Me conta: como está o seu corpo agora?',
   bodyOptions: [
     { id: 'bem', label: 'Bem' },
     { id: 'cansaco', label: 'Com cansaço' },
     { id: 'dor', label: 'Com alguma dor' },
     { id: 'malestar', label: 'Com mal-estar' },
+  ],
+  // Ficha inicial (Etapa 4a). `for` diz para quais respostas do corpo a pergunta aparece.
+  // As respostas formam o objeto `intake`, que fica só na memória e some no fim da conversa.
+  intake: [
+    { key: 'onde', for: ['dor', 'malestar'], q: 'Onde incomoda mais?', options: [
+      { id: 'cabeca', label: 'Cabeça' }, { id: 'peito', label: 'Peito' }, { id: 'barriga', label: 'Barriga' },
+      { id: 'costas', label: 'Costas' }, { id: 'membros', label: 'Braços ou pernas' }, { id: 'geral', label: 'No corpo todo' },
+    ] },
+    { key: 'desde', for: ['dor', 'malestar', 'cansaco'], q: 'Desde quando você está assim?', options: [
+      { id: 'hoje', label: 'Desde hoje' }, { id: 'dias', label: 'Há alguns dias' }, { id: 'semanas', label: 'Há semanas ou mais' },
+    ] },
+    { key: 'agua', for: ['dor', 'malestar', 'cansaco'], q: 'Você bebeu água hoje?', options: [
+      { id: 'sim', label: 'Bebi bastante' }, { id: 'pouca', label: 'Bebi pouca' }, { id: 'nao', label: 'Quase nada' },
+    ] },
+    { key: 'comida', for: ['dor', 'malestar', 'cansaco'], q: 'E comeu alguma coisa hoje?', options: [
+      { id: 'sim', label: 'Comi bem' }, { id: 'pouco', label: 'Comi pouco' }, { id: 'nao', label: 'Ainda não' },
+    ] },
   ],
   closing: {
     bem: 'Que bom. Cuide-se, e pode voltar quando quiser.',
@@ -113,7 +132,7 @@ export const S = {
   IDLE: 'IDLE', GREETING: 'GREETING', SCANNING: 'SCANNING', ASK_PAIN: 'ASK_PAIN',
   ANSWERED: 'ANSWERED', ADVICE: 'ADVICE', PAUSED: 'PAUSED',
   OFFER_CHECKIN: 'OFFER_CHECKIN', CHECKIN: 'CHECKIN', CHECKIN_TEXT: 'CHECKIN_TEXT', SUMMARY: 'SUMMARY',
-  BODY: 'BODY', CLOSING: 'CLOSING', CRISIS: 'CRISIS',
+  BODY: 'BODY', INTAKE: 'INTAKE', CLOSING: 'CLOSING', CRISIS: 'CRISIS',
 };
 
 export const TIMING = {
@@ -188,12 +207,14 @@ export function createDialog(ui) {
   let offerKind = 'tired';
   let qIndex = 0;
   let answers = {};
+  let intakeQs = []; // perguntas da ficha que valem para a resposta do corpo
+  let iIndex = 0;
   let stepTimer = null;
   let faceTimer = null;
 
   const after = (ms, fn) => { clearTimeout(stepTimer); stepTimer = setTimeout(fn, ms); };
   const pausable = () => !NO_PAUSE.has(state);
-  const finish = () => { needFresh = true; enter(S.IDLE); };
+  const finish = () => { needFresh = true; answers = {}; enter(S.IDLE); }; // a ficha some aqui
 
   function enter(next) {
     clearTimeout(stepTimer);
@@ -225,7 +246,7 @@ export function createDialog(ui) {
           const verdict = forceOffer ? 'tired' : offered ? null : scanVerdict(counts);
           forceOffer = false;
           if (verdict) { offered = true; offerKind = verdict; enter(S.OFFER_CHECKIN); }
-          else enter(S.ASK_PAIN);
+          else enter(S.BODY);
         });
         break;
       case S.OFFER_CHECKIN:
@@ -249,10 +270,20 @@ export function createDialog(ui) {
         ui.showChoices([{ id: 'continue', label: TEXT.continue }]);
         break;
       }
-      case S.BODY:
-        ui.say(TEXT.body, 'curious');
+      case S.BODY: {
+        // Depois do check-in, "também"; direto do scan, pergunta simples (com o sorriso, se houve).
+        const fromCheckin = 'humor' in answers;
+        ui.say(fromCheckin ? TEXT.body : (smileMax > 0.45 ? TEXT.smile : '') + TEXT.bodyFirst, 'curious');
+        smileMax = 0;
         ui.showChoices(TEXT.bodyOptions);
         break;
+      }
+      case S.INTAKE: {
+        const q = intakeQs[iIndex];
+        ui.say(q.q, 'curious');
+        ui.showChoices(q.options);
+        break;
+      }
       case S.CLOSING:
         ui.say(TEXT.closing[answers.body], answers.body === 'bem' ? 'happy' : 'curious');
         after(TIMING.advice, finish);
@@ -294,6 +325,12 @@ export function createDialog(ui) {
   return {
     get state() { return state; },
     get pain() { return pain; },
+    // A ficha atual (cópia). É o que o alarme (4b) e a busca (4d) vão ler.
+    get intake() {
+      const keys = ['body', ...TEXT.intake.map((q) => q.key)];
+      return Object.fromEntries(keys.filter((k) => k in answers).map((k) => [k, answers[k]]));
+    },
+    get intakeKey() { return state === S.INTAKE ? intakeQs[iIndex].key : null; },
     start() { enter(S.IDLE); },
 
     cameraChanged(on) {
@@ -334,7 +371,7 @@ export function createDialog(ui) {
 
     choose(id) {
       if (state === S.OFFER_CHECKIN) {
-        if (id === 'yes') { qIndex = 0; enter(S.CHECKIN); } else enter(S.ASK_PAIN);
+        if (id === 'yes') { qIndex = 0; enter(S.CHECKIN); } else enter(S.BODY);
       } else if (state === S.CHECKIN) {
         const q = TEXT.checkin[qIndex];
         if (!q.options.some((o) => o.id === id)) return false;
@@ -346,7 +383,16 @@ export function createDialog(ui) {
       } else if (state === S.BODY) {
         if (!TEXT.bodyOptions.some((o) => o.id === id)) return false;
         answers.body = id;
-        enter(id === 'dor' ? S.ASK_PAIN : S.CLOSING);
+        intakeQs = TEXT.intake.filter((q) => q.for.includes(id));
+        iIndex = 0;
+        enter(intakeQs.length ? S.INTAKE : S.CLOSING);
+      } else if (state === S.INTAKE) {
+        const q = intakeQs[iIndex];
+        if (!q.options.some((o) => o.id === id)) return false;
+        answers[q.key] = id;
+        iIndex++;
+        if (iIndex < intakeQs.length) enter(S.INTAKE);
+        else enter(answers.body === 'dor' ? S.ASK_PAIN : S.CLOSING);
       } else if (state === S.CRISIS && id === 'back') {
         finish();
       } else return false;

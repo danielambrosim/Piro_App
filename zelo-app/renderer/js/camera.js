@@ -25,16 +25,22 @@ export function errorKind(err) {
   }
 }
 
-export async function startCamera(video) {
-  if (stream) return stream;
-  if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('sem mediaDevices'), { name: 'NotFoundError' });
-  stream = await navigator.mediaDevices.getUserMedia({
-    video: { width: 640, height: 480, facingMode: 'user' },
-    audio: false,
-  });
-  video.srcObject = stream;
-  await video.play();
-  return stream;
+let starting = null; // pedido em andamento: um segundo clique espera este, em vez de abrir outra câmera
+
+export function startCamera(video) {
+  if (stream) return Promise.resolve(stream);
+  starting ??= (async () => {
+    if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('sem mediaDevices'), { name: 'NotFoundError' });
+    const s = await navigator.mediaDevices.getUserMedia({
+      video: { width: 640, height: 480, facingMode: 'user' },
+      audio: false,
+    });
+    stream = s;
+    video.srcObject = s;
+    await video.play();
+    return s;
+  })().finally(() => { starting = null; });
+  return starting;
 }
 
 // track.stop() libera o dispositivo e apaga a luz da webcam.

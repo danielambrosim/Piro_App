@@ -113,3 +113,13 @@ nunca se perde, erro de câmera anunciado, botões com 44 px de altura e "Zelo" 
   Todos os pares de cor passam no WCAG AA (texto ≥ 6:1, contornos ≥ 3,3:1).
 - **Fonte:** Nunito (licença OFL), copiada para `renderer/vendor/fonts` pelo `npm install`. Nada vem da internet.
 - Esboços das 3 cores em `../design/etapa3a-esbocos.html`; modelo 3D em `../hardware/zelo-portatil/`.
+
+## Ficha inicial (Etapa 4a)
+
+- Depois do scan, **todo mundo** responde "Como está seu corpo agora?". Quem não está bem responde mais
+  perguntas com botões: onde incomoda (só dor e mal-estar), desde quando, água e comida.
+- Dor segue para a escala 1–10; cansaço e mal-estar terminam num conselho. A ficha (`dialog.intake`) fica só na
+  memória e é apagada no fim da conversa.
+- Correção: clicar duas vezes em "Ligar câmera" abria duas câmeras e mostrava "câmera em uso". Agora o segundo
+  clique espera o primeiro (`tests/camera.test.mjs`).
+- Explicação simples do RAG e do código: `../docs/RAG-EXPLICADO.md`. Testes: `npm test` (16).
