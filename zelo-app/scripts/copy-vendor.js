@@ -18,6 +18,15 @@ for (const f of fs.readdirSync(path.join(pkg, 'wasm'))) {
 }
 console.log('[vendor] bundle e wasm copiados');
 
+// Fonte Nunito (OFL), arquivo local: nada de fonte da internet.
+const fontSrc = path.join(root, 'node_modules', '@fontsource-variable', 'nunito', 'files');
+fs.mkdirSync(path.join(vendor, 'fonts'), { recursive: true });
+for (const f of ['nunito-latin-wght-normal.woff2', 'nunito-latin-ext-wght-normal.woff2']) {
+  fs.copyFileSync(path.join(fontSrc, f), path.join(vendor, 'fonts', f));
+}
+fs.copyFileSync(path.join(root, 'node_modules', '@fontsource-variable', 'nunito', 'LICENSE'), path.join(vendor, 'fonts', 'OFL.txt'));
+console.log('[vendor] fonte Nunito copiada');
+
 if (fs.existsSync(modelPath) && fs.statSync(modelPath).size > 1e6) {
   console.log('[vendor] modelo já presente');
 } else {

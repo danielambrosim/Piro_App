@@ -30,8 +30,9 @@ const dialog = createDialog({
       onEnd: () => token === sayToken && setSpeaking(false),
     });
   },
-  showPain: (on) => ($('painBox').hidden = !on),
-  showRestart: (on) => ($('btnRestart').hidden = !on),
+  // Se o foco sumiu (botão escondido), leva o teclado para o próximo controle útil.
+  showPain: (on) => { $('painBox').hidden = !on; if (on && focusLost()) $('painBox').querySelector('button').focus(); },
+  showRestart: (on) => { $('btnRestart').hidden = !on; if (on && focusLost()) $('btnRestart').focus(); },
   scan: (on) => (cam.dataset.scan = on ? 'on' : 'off'),
   onState: () => sendBridge(),
   showChoices(list) {
@@ -157,11 +158,17 @@ function turnCameraOff() {
   dialog.cameraChanged(false);
 }
 
+function focusLost() {
+  const el = document.activeElement;
+  return !el || el === document.body || !el.offsetParent;
+}
+
 function showCamError(msg) {
   cam.dataset.live = 'off';
   $('btnCamera').textContent = 'Ligar câmera';
   $('camErrorText').textContent = msg;
   $('camError').hidden = false;
+  $('btnRetry').focus();
   setStatus('Câmera indisponível', 'err');
 }
 
@@ -181,7 +188,7 @@ $('btnMute').addEventListener('click', () => {
   const muted = !speech.isMuted();
   speech.setMuted(muted);
   setSpeaking(false);
-  $('btnMute').setAttribute('aria-pressed', String(muted));
+  $('btnMute').dataset.muted = String(muted); // o texto já diz o estado; aria-pressed + texto trocando confunde o leitor de tela
   $('btnMute').textContent = muted ? 'Som desligado' : 'Som ligado';
 });
 

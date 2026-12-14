@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zelo: esboços do bichinho (Etapa 3a)</title>
+<style>
+  :root { --bg:#f6f3ee; --card:#ffffff; --text:#2b2b33; --muted:#5d5a66; --line:#e6ded2; --amber:#f4a340; --ease:cubic-bezier(.4,0,.2,1); }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 "Segoe UI", system-ui, sans-serif; padding:28px; }
+  h1 { margin:0 0 4px; font-size:26px; }
+  .lead { margin:0 0 24px; color:var(--muted); max-width:760px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:24px; padding:22px; box-shadow:0 6px 24px rgba(60,40,20,.06); }
+  .card h2 { margin:0; font-size:20px; display:flex; gap:10px; align-items:center; }
+  .tag { font-size:12px; font-weight:600; padding:3px 10px; border-radius:999px; background:#fde9cf; color:#7a4a0c; }
+  .tag.warn { background:#fde2e0; color:#8a2a22; }
+  .hero { display:grid; place-items:center; padding:8px 0 4px; }
+  .hero svg { width:200px; height:auto; }
+  .states { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin:6px 0 12px; }
+  .states figure { margin:0; text-align:center; font-size:12px; color:var(--muted); }
+  .states svg { width:100%; max-width:92px; height:auto; }
+  ul { margin:0; padding-left:18px; color:var(--muted); font-size:14px; }
+  li { margin:2px 0; }
+  .swatches { display:flex; gap:6px; margin:10px 0; }
+  .swatches span { width:26px; height:26px; border-radius:8px; border:1px solid rgba(0,0,0,.08); }
+  .note { margin-top:24px; font-size:14px; color:var(--muted); max-width:760px; }
+
+  /* ----- personagem: mesmas classes do app (zelo-*) para a troca na 3c ser direta ----- */
+  .zelo * { transform-box:fill-box; transform-origin:center; transition: transform .45s var(--ease), opacity .45s var(--ease), fill .45s var(--ease); }
+  .zelo .zelo-body { transform-origin:50% 95%; animation: float 5s ease-in-out infinite; }
+  .zelo .zelo-lid-top { transform: translateY(-96px); }
+  .zelo .zelo-lid-bottom { transform: translateY(96px); }
+  .zelo .zelo-happy, .zelo .zelo-voice, .zelo .zelo-scanring { opacity:0; }
+  .zelo .zelo-cheek { opacity:.35; }
+  .zelo .zelo-bulb { opacity:.85; }
+  .zelo[data-state="idle"] .zelo-lid-top { animation: blink 6s infinite; }
+  .zelo[data-state="scan"] .zelo-iris { animation: look 1.6s ease-in-out infinite; }
+  .zelo[data-state="scan"] .zelo-scanring { opacity:1; }
+  .zelo[data-state="curious"] .zelo-body { transform: rotate(-7deg); animation:none; }
+  .zelo[data-state="curious"] .zelo-iris { transform: scale(1.15); }
+  .zelo[data-state="happy"] .zelo-iris, .zelo[data-state="happy"] .zelo-lid-top { opacity:0; }
+  .zelo[data-state="happy"] .zelo-happy { opacity:1; }
+  .zelo[data-state="happy"] .zelo-cheek { opacity:.95; }
+  .zelo[data-state="happy"] .zelo-body { animation: hop 1.4s ease-in-out infinite; }
+  .zelo[data-state="worried"] .zelo-lid-top { transform: translateY(-70px) rotate(-12deg); }
+  .zelo[data-state="worried"] .zelo-iris { transform: translateY(8px) scale(.9); }
+  .zelo[data-state="worried"] .zelo-bulb { opacity:.4; }
+  .zelo[data-state="worried"] .zelo-ant { transform: rotate(8deg); }
+  .zelo[data-state="speaking"] .zelo-voice { opacity:1; }
+  .zelo[data-state="speaking"] .zelo-bulb { animation: pulse .7s ease-in-out infinite alternate; }
+  .zelo[data-state="speaking"] .zelo-voice path { animation: wave 1s ease-out infinite; }
+  .zelo[data-state="speaking"] .zelo-voice path:nth-child(2) { animation-delay:.2s; }
+  @keyframes float { 50% { transform: translateY(-4px); } }
+  @keyframes hop { 50% { transform: translateY(-7px); } }
+  @keyframes blink { 0%, 92%, 100% { transform: translateY(-96px); } 96% { transform: translateY(0); } }
+  @keyframes look { 0%, 100% { transform: translateX(-12px); } 50% { transform: translateX(12px); } }
+  @keyframes pulse { to { opacity:.35; } }
+  @keyframes wave { from { opacity:.9; } to { opacity:0; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition-duration:.01ms !important; } }
+</style>
+</head>
+<body>
+<h1>Zelo bichinho: esboços para escolher (Etapa 3a)</h1>
+<p class="lead">O mesmo bichinho de bolso em 3 cores. Todos têm corpo em gota, olho único grande, orelhas-antena com luz âmbar,
+bracinhos, pezinhos e bochechas que acendem quando ele fica feliz. Embaixo de cada um aparecem os 6 estados que o app usa.</p>
+<div class="grid" id="grid"></div>
+<p class="note"><strong>Cuidado com a semelhança.</strong> Um bicho verde e redondo, de um olho só, com bracinhos e pezinhos, lembra o
+Mike Wazowski (Pixar, personagem protegido). Por isso o Zelo não tem boca, tem a moldura de tela no olho e as antenas
+com luz no lugar de chifres. Mesmo assim, a versão <em>Menta</em> fica mais perto dele. A <em>Creme</em> é a mais segura.</p>
+
+<script>
+const ESTADOS = [['idle','parado'],['scan','olhando'],['curious','curioso'],['happy','feliz'],['worried','preocupado'],['speaking','falando']];
+const VARIANTES = [
+  { id:'creme', nome:'Creme', tag:'Recomendado', body:'#fff4e6', shade:'#f1dfc8', limb:'#ffd9bf', line:'#6b5a48', ring:'#ffffff',
+    pros:['Quente e calmo, parece objeto de casa','Mais longe de personagens conhecidos','Combina com a tela clara do app'],
+    contras:['Precisa de contorno para não sumir em fundo claro'] },
+  { id:'menta', nome:'Menta', tag:'Igual ao modelo 3D', warn:true, body:'#cdeee2', shade:'#a9d8c7', limb:'#fff4e6', line:'#3f6b5d', ring:'#fff4e6',
+    pros:['Fresco, lembra saúde e bem-estar','Já é a cor do modelo 3D'],
+    contras:['Verde e redondo com um olho: lembra o Mike Wazowski'] },
+  { id:'pessego', nome:'Pêssego', tag:'Mais fofo', body:'#ffe0cc', shade:'#f7c4a6', limb:'#fff4e6', line:'#7a4e38', ring:'#fff8f0',
+    pros:['O mais carinhoso, bom para crianças','Bochechas rosadas aparecem bem'],
+    contras:['Âmbar e pêssego ficam próximos: o olho perde destaque'] },
+];
+
+function zeloSVG(v, state, id) {
+  return `
+<svg class="zelo" data-state="${state}" viewBox="0 0 200 240" role="img" aria-label="Zelo ${v.nome}, estado ${state}">
+  <defs><clipPath id="eye-${id}"><circle cx="100" cy="122" r="44"/></clipPath></defs>
+  <ellipse cx="100" cy="228" rx="58" ry="7" fill="#000" opacity=".08"/>
+  <g class="zelo-body">
+    <!-- antenas com luz (a "lanterna" do Zelo) -->
+    <g class="zelo-ant" style="transform-origin:50% 100%">
+      <path d="M80 44 Q74 26 64 16" stroke="${v.line}" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M120 44 Q126 26 136 16" stroke="${v.line}" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <circle class="zelo-bulb" cx="63" cy="14" r="8" fill="#f4a340"/>
+      <circle class="zelo-bulb" cx="137" cy="14" r="8" fill="#f4a340"/>
+    </g>
+    <!-- pezinhos e bracinhos -->
+    <ellipse cx="74" cy="214" rx="18" ry="10" fill="${v.limb}" stroke="${v.line}" stroke-width="2.5"/>
+    <ellipse cx="126" cy="214" rx="18" ry="10" fill="${v.limb}" stroke="${v.line}" stroke-width="2.5"/>
+    <ellipse cx="26" cy="146" rx="11" ry="17" transform="rotate(20 26 146)" fill="${v.limb}" stroke="${v.line}" stroke-width="2.5"/>
+    <ellipse cx="174" cy="146" rx="11" ry="17" transform="rotate(-20 174 146)" fill="${v.limb}" stroke="${v.line}" stroke-width="2.5"/>
+    <!-- corpo em gota -->
+    <path d="M100 30 C128 30 172 84 172 140 C172 190 140 214 100 214 C60 214 28 190 28 140 C28 84 72 30 100 30 Z"
+          fill="${v.body}" stroke="${v.line}" stroke-width="3"/>
+    <path d="M150 92 C166 116 168 150 158 178" stroke="${v.shade}" stroke-width="10" fill="none" stroke-linecap="round" opacity=".8"/>
+    <rect x="88" y="24" width="24" height="9" rx="4.5" fill="${v.limb}" stroke="${v.line}" stroke-width="2.5"/>
+    <circle cx="100" cy="58" r="3.2" fill="${v.line}" opacity=".7"/>
+    <!-- bochechas -->
+    <ellipse class="zelo-cheek" cx="50" cy="170" rx="11" ry="6.5" fill="#ff8fa3"/>
+    <ellipse class="zelo-cheek" cx="150" cy="170" rx="11" ry="6.5" fill="#ff8fa3"/>
+    <!-- olho único: tela redonda com moldura -->
+    <circle cx="100" cy="122" r="52" fill="${v.ring}" stroke="${v.line}" stroke-width="3"/>
+    <circle class="zelo-scanring" cx="100" cy="122" r="49" fill="none" stroke="#4fd8ff" stroke-width="3"/>
+    <circle cx="100" cy="122" r="44" fill="#fffaf2"/>
+    <g clip-path="url(#eye-${id})">
+      <g class="zelo-iris">
+        <circle cx="100" cy="122" r="24" fill="#f4a340"/>
+        <circle cx="100" cy="122" r="11" fill="#2b2b33"/>
+        <circle cx="108" cy="114" r="5" fill="#fff"/>
+      </g>
+      <path class="zelo-happy" d="M76 132 L100 106 L124 132" stroke="#f4a340" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse class="zelo-lid zelo-lid-top" cx="100" cy="122" rx="60" ry="46" fill="${v.body}"/>
+      <ellipse class="zelo-lid zelo-lid-bottom" cx="100" cy="122" rx="60" ry="46" fill="${v.body}"/>
+    </g>
+    <!-- ondas de som (falando) -->
+    <g class="zelo-voice" stroke="#f4a340" stroke-width="3" fill="none" stroke-linecap="round">
+      <path d="M180 86 q8 10 0 20"/><path d="M188 80 q12 16 0 32"/>
+    </g>
+  </g>
+</svg>`;
+}
+
+const grid = document.getElementById('grid');
+VARIANTES.forEach((v) => {
+  const card = document.createElement('section');
+  card.className = 'card';
+  card.setAttribute('aria-label', `Variante ${v.nome}`);
+  card.innerHTML = `
+    <h2>${v.nome} <span class="tag ${v.warn ? 'warn' : ''}">${v.tag}</span></h2>
+    <div class="hero">${zeloSVG(v, 'idle', v.id + '-hero')}</div>
+    <div class="swatches" aria-hidden="true">${[v.body, v.shade, v.limb, '#f4a340', '#ff8fa3', v.line].map((c) => `<span style="background:${c}"></span>`).join('')}</div>
+    <div class="states">${ESTADOS.map(([s, n]) => `<figure>${zeloSVG(v, s, v.id + '-' + s)}<figcaption>${n}</figcaption></figure>`).join('')}</div>
+    <ul>${v.pros.map((p) => `<li>✓ ${p}</li>`).join('')}${v.contras.map((p) => `<li>△ ${p}</li>`).join('')}</ul>`;
+  grid.append(card);
+});
+</script>
+</body>
+</html>

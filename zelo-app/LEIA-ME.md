@@ -96,3 +96,20 @@ e convite ao check-in disparando sem forçar. Rosto detectado em 0,5 s com o mod
 incluindo carregar o modelo).
 
 Bug corrigido: depois do convite ao check-in, a escala de dor dizia "Que bom ver esse sorriso". Teste novo cobre isso (12 testes).
+
+## Acessibilidade (Etapa 2)
+
+Auditoria WCAG 2.1 AA em `../AUDITORIA-A11Y.md`. Mudanças: layout em uma coluna rolável com zoom alto (o aviso fixo
+nunca fica coberto), contorno dos controles com contraste 3,6:1, escala lida como "Dor N de 10", foco do teclado
+nunca se perde, erro de câmera anunciado, botões com 44 px de altura e "Zelo" como título `<h1>`.
+
+## Novo visual (Etapa 3)
+
+- **Personagem:** o Zelo virou um bichinho creme em gota, com olho único grande, antenas de luz âmbar, bracinhos,
+  pezinhos e bochechas que acendem quando ele fica feliz. Os 6 estados continuam com as mesmas classes (`zelo-*`).
+  Feliz = olho "^"; preocupado = pálpebra inclinada e antenas caídas; olhando = anel e íris correndo;
+  falando = antenas pulsando e ondas de som.
+- **Tema claro:** fundo `#f6f3ee`, painéis brancos, texto `#2b2b33`, âmbar `#f4a340`, foco `#1f6f8b`, cantos de 24 px.
+  Todos os pares de cor passam no WCAG AA (texto ≥ 6:1, contornos ≥ 3,3:1).
+- **Fonte:** Nunito (licença OFL), copiada para `renderer/vendor/fonts` pelo `npm install`. Nada vem da internet.
+- Esboços das 3 cores em `../design/etapa3a-esbocos.html`; modelo 3D em `../hardware/zelo-portatil/`.

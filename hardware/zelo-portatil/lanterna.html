@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zelo portátil: modelo 3D (conceito)</title>
+<style>
+  :root { --bg:#0d1420; --panel:#141d2c; --line:#64748f; --text:#e8edf5; --muted:#9aa8bf; --amber:#ffb547; --cyan:#4fd8ff; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--text); font:15px/1.45 "Segoe UI", system-ui, sans-serif; }
+  body { display:grid; grid-template-columns: 1fr 320px; }
+  #view { position:relative; min-height:0; }
+  canvas { display:block; width:100%; height:100%; outline:none; }
+  aside { background:var(--panel); border-left:1px solid #2a3750; padding:18px; overflow-y:auto; }
+  h1 { margin:0 0 4px; font-size:20px; }
+  .sub { margin:0 0 14px; color:var(--muted); font-size:13px; }
+  .modes { display:flex; gap:6px; margin-bottom:14px; }
+  .modes button, .parts button {
+    font:inherit; color:var(--text); background:#1a2537; border:1px solid var(--line); border-radius:10px;
+    padding:8px 10px; cursor:pointer; min-height:40px;
+  }
+  .modes button { flex:1; }
+  .modes button[aria-pressed="true"] { background:var(--amber); color:#1a1205; border-color:var(--amber); font-weight:600; }
+  button:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+  .parts { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+  .parts button { width:100%; text-align:left; display:flex; gap:8px; align-items:center; }
+  .parts button[aria-current="true"] { border-color:var(--amber); }
+  .sw { width:12px; height:12px; border-radius:3px; flex:none; }
+  #info { margin-top:14px; padding:12px; border-radius:12px; background:#1a2537; border-left:4px solid var(--amber); min-height:90px; }
+  #info h2 { margin:0 0 4px; font-size:15px; }
+  #info p { margin:0; color:var(--muted); font-size:13px; }
+  .note { margin-top:14px; font-size:12px; color:var(--muted); }
+  .hud { position:absolute; left:14px; bottom:12px; font-size:12px; color:var(--muted); pointer-events:none; }
+  @media (max-width: 860px) { body { grid-template-columns:1fr; grid-template-rows: 60vh auto; } }
+</style>
+</head>
+<body>
+<div id="view"><div class="hud">Arraste para girar · roda do mouse para zoom · clique numa peça</div></div>
+<aside>
+  <h1>Zelo portátil</h1>
+  <p class="sub">Conceito para impressão 3D · medidas em mm, aproximadas</p>
+  <div class="modes" role="group" aria-label="Modo de visualização">
+    <button type="button" data-mode="montado" aria-pressed="true">Montado</button>
+    <button type="button" data-mode="explodido" aria-pressed="false">Explodido</button>
+    <button type="button" data-mode="raiox" aria-pressed="false">Raio-X</button>
+  </div>
+  <ul class="parts" id="parts" aria-label="Peças"></ul>
+  <div id="info" aria-live="polite"><h2>Clique numa peça</h2><p>Veja o que ela faz e por que foi escolhida.</p></div>
+  <p class="note">Modelo conceitual. A carcaça imprimível está em <code>zelo-portatil.scad</code>. Demonstração: não substitui avaliação profissional.</p>
+</aside>
+
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './vendor/OrbitControls.js';
+import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js';
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+view.prepend(renderer.domElement);
+renderer.domElement.tabIndex = 0;
+renderer.domElement.setAttribute('aria-label', 'Modelo 3D do Zelo portátil');
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0d1420');
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 2000);
+camera.position.set(150, 70, 190);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0, 0);
+controls.enableDamping = true;
+controls.minDistance = 90; controls.maxDistance = 520;
+
+scene.add(new THREE.HemisphereLight('#dfe8ff', '#1a2233', 1.6));
+const key = new THREE.DirectionalLight('#ffffff', 2.2); key.position.set(120, 160, 140); scene.add(key);
+const rim = new THREE.DirectionalLight('#4fd8ff', 0.8); rim.position.set(-140, 60, -120); scene.add(rim);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(160, 64), new THREE.MeshStandardMaterial({ color: '#111a29', roughness: 1 }));
+floor.rotation.x = -Math.PI / 2; floor.position.y = -54; floor.userData.y = -54; scene.add(floor);
+
+// ---------- olho do Zelo no display redondo (textura desenhada) ----------
+const eyeCanvas = document.createElement('canvas'); eyeCanvas.width = eyeCanvas.height = 512;
+const eyeCtx = eyeCanvas.getContext('2d');
+const eyeTex = new THREE.CanvasTexture(eyeCanvas); eyeTex.colorSpace = THREE.SRGBColorSpace;
+function drawEye(t) {
+  const c = eyeCtx, s = 512, m = s / 2;
+  c.fillStyle = '#0d1420'; c.fillRect(0, 0, s, s);
+  c.fillStyle = '#f6ecda'; c.beginPath(); c.arc(m, m, 200, 0, Math.PI * 2); c.fill();
+  const lx = reduce ? 0 : Math.sin(t * 0.0007) * 38, ly = reduce ? 0 : Math.sin(t * 0.0011) * 12;
+  const g = c.createRadialGradient(m + lx, m + ly, 20, m + lx, m + ly, 112);
+  g.addColorStop(0, '#ffcf73'); g.addColorStop(1, '#f39c1f');
+  c.fillStyle = g; c.beginPath(); c.arc(m + lx, m + ly, 112, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#121826'; c.beginPath(); c.arc(m + lx, m + ly, 54, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#ffffff'; c.beginPath(); c.arc(m + lx + 30, m + ly - 32, 17, 0, Math.PI * 2); c.fill();
+  const blink = reduce ? 0 : Math.max(0, 1 - Math.abs(((t % 5200) - 150) / 150)); // pisca a cada ~5 s
+  if (blink > 0) { c.fillStyle = '#1b2538'; c.fillRect(0, 0, s, m * blink * 1.05); c.fillRect(0, s - m * blink * 1.05, s, s); }
+  eyeTex.needsUpdate = true;
+}
+drawEye(0);
+
+// ---------- materiais ----------
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05, ...o });
+const shellMat = mat('#2c3a55', { roughness: 0.45 });
+const shellBackMat = mat('#24314a', { roughness: 0.5 });
+const amberMat = mat('#ffb547', { emissive: '#ff9d1a', emissiveIntensity: 0.55 });
+const darkMat = mat('#0e131d', { roughness: 0.3 });
+const pcbMat = mat('#1f6b45', { roughness: 0.6 });
+const metalMat = mat('#c9ced8', { metalness: 0.8, roughness: 0.3 });
+const glassMat = new THREE.MeshPhysicalMaterial({ color: '#0b1220', roughness: 0.05, metalness: 0, clearcoat: 1 });
+
+// ---------- peças ----------
+const parts = [];
+function part(id, nome, cor, desc, objs, explode) {
+  const g = new THREE.Group(); objs.forEach((o) => g.add(o));
+  g.userData = { id, nome, desc, base: g.position.clone(), explode: new THREE.Vector3(...explode) };
+  g.traverse((o) => { if (o.isMesh) o.userData.part = g; });
+  scene.add(g); parts.push({ id, nome, cor, g }); return g;
+}
+const mesh = (geo, m, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); return o; };
+
+// Carcaça frontal: corpo arredondado com o aro de luz âmbar ("lanterna") em volta do olho
+const frontShell = (() => {
+  const body = mesh(new RoundedBoxGeometry(64, 78, 15, 6, 9), shellMat, 0, 0, 7.5);
+  const ring = mesh(new THREE.TorusGeometry(20.2, 1.6, 20, 80), amberMat, 0, -4, 15.2);
+  const camRing = mesh(new THREE.TorusGeometry(4.6, 1, 14, 40), metalMat, 0, 25, 15.1);
+  return [body, ring, camRing];
+})();
+part('frente', 'Carcaça frontal', '#2c3a55',
+  'Impressa em PETG ou PLA. Tem a abertura redonda do olho, o furo da câmera e o aro de luz âmbar (difusor translúcido com LEDs atrás): é a "lanterna" do Zelo.',
+  frontShell, [0, 0, 95]);
+
+part('display', 'Display redondo 1,28" (GC9A01)', '#ffb547',
+  'Tela IPS redonda de 240×240 px, ligada por SPI. Mostra o olho único do Zelo e todas as expressões (idle, scan, curious, happy, worried, speaking).',
+  [mesh(new THREE.CylinderGeometry(19, 19, 1.6, 64).rotateX(Math.PI / 2), pcbMat, 0, -4, 13.4),
+   mesh(new THREE.CircleGeometry(16.2, 64), new THREE.MeshBasicMaterial({ map: eyeTex }), 0, -4, 15.35)],
+  [0, 0, 62]);
+
+part('camera', 'Micro câmera OV2640', '#4fd8ff',
+  'Câmera de 2 MP que vem com a placa XIAO ESP32S3 Sense. Fica acima do olho, como uma "testa". Só a detecção de rosto roda na placa; nada é gravado.',
+  [mesh(new THREE.BoxGeometry(9, 9, 3), darkMat, 0, 25, 12.6),
+   mesh(new THREE.CylinderGeometry(3.6, 3.6, 3, 32).rotateX(Math.PI / 2), glassMat, 0, 25, 14.4)],
+  [0, 22, 74]);
+
+part('placa', 'XIAO ESP32S3 Sense', '#3fb27f',
+  'Cérebro do Zelo: ESP32-S3 (2 núcleos, 240 MHz, 8 MB de PSRAM), Wi-Fi e Bluetooth, microfone, slot microSD e carregador de bateria embutido. Programável pela Arduino IDE. Mede 21×17,8 mm.',
+  [mesh(new THREE.BoxGeometry(21, 17.8, 1.6), pcbMat, 0, 24, 8.5),
+   mesh(new THREE.BoxGeometry(15, 13, 2.4), metalMat, 0, 24, 6.6),
+   mesh(new THREE.BoxGeometry(9, 3.4, 7), metalMat, 0, 34.5, 8.5)],
+  [0, 34, 34]);
+
+part('bateria', 'Bateria LiPo 1000 mAh', '#c5a3ff',
+  'Célula 503450 (50×34×5 mm), 3,7 V. Com tela e câmera ligadas, deve durar cerca de 2 a 3 h de uso contínuo, e mais em espera. Carrega pela USB-C da placa.',
+  [mesh(new RoundedBoxGeometry(34, 50, 5, 2, 1.5), mat('#9b8cd6', { roughness: 0.35 }), 0, -2, 2)],
+  [0, 0, 10]);
+
+part('som', 'Alto-falante 20 mm + amplificador MAX98357A', '#f87171',
+  'O amplificador I²S toca as falas do Zelo. Na placa não há voz sintetizada em pt-BR: as frases ficam gravadas em arquivos no microSD.',
+  [mesh(new THREE.CylinderGeometry(10, 10, 4, 40), darkMat, 10, -46, 4),
+   mesh(new THREE.CylinderGeometry(7, 7, 4.2, 40), metalMat, 10, -46, 4),
+   mesh(new THREE.BoxGeometry(18, 2, 19), pcbMat, -14, -48, 2)],
+  [0, -30, 30]);
+
+part('botoes', '3 botões: −, OK, +', '#fbbf24',
+  'Botões táteis grandes na lateral, fáceis de achar sem olhar. Servem para a escala de dor de 1 a 10 e para as respostas do check-in. Funcionam sem tela de toque.',
+  [-1, 0, 1].map((k) => mesh(new THREE.CylinderGeometry(4.2, 4.2, 4, 28).rotateZ(Math.PI / 2), mat(k === 0 ? '#ffb547' : '#e8edf5'), 33.5, 6 - k * 13, 3)),
+  [34, 0, 0]);
+
+part('base', 'Base com grade de som', '#24314a',
+  'Base mais larga, para o Zelo ficar de pé na mesa. Tem a grade do alto-falante, a chave liga/desliga e a USB-C na parte de trás.',
+  [mesh(new RoundedBoxGeometry(70, 14, 34, 5, 5), shellBackMat, 0, -46, 0),
+   ...[-12, -6, 0, 6, 12].map((x) => mesh(new THREE.BoxGeometry(3, 7, 1), darkMat, x, -46, 17)),
+   mesh(new THREE.BoxGeometry(9, 3.4, 1), darkMat, 0, -46, -17),
+   mesh(new THREE.BoxGeometry(1, 3, 8), amberMat, -35.2, -46, 4)],
+  [0, -26, -10]);
+
+part('tras', 'Carcaça traseira e alça', '#24314a',
+  'Fecha o corpo com 4 parafusos M2. A alça em arco deixa carregar o Zelo como uma lanterna, e ele pode ficar pendurado.',
+  [mesh(new RoundedBoxGeometry(64, 78, 15, 6, 9), shellBackMat, 0, 0, -7.5),
+   mesh(new THREE.TorusGeometry(17, 3.6, 18, 60, Math.PI), shellBackMat, 0, 40, 0),
+   mesh(new THREE.CylinderGeometry(5, 5, 6, 24), shellBackMat, -17, 40, 0),
+   mesh(new THREE.CylinderGeometry(5, 5, 6, 24), shellBackMat, 17, 40, 0)],
+  [0, 0, -55]);
+
+// ---------- modos ----------
+let mode = 'montado', t0 = 0, from = 0, to = 0;
+const camHome = new THREE.Vector3(150, 70, 190), camWide = new THREE.Vector3(290, 130, 230);
+let camFrom = camHome.clone(), camTo = camHome.clone();
+const shells = parts.filter((p) => ['frente', 'tras', 'base'].includes(p.id));
+function setMode(m) {
+  mode = m; from = currentK; to = m === 'explodido' ? 1 : 0; t0 = performance.now();
+  camFrom = camera.position.clone(); camTo = m === 'explodido' ? camWide : camHome; controls.target.set(0, 0, m === 'explodido' ? 10 : 0);
+  for (const p of shells) p.g.traverse((o) => {
+    if (!o.isMesh || o.material === amberMat) return;
+    o.material = o.material.clone(); o.material.transparent = m === 'raiox'; o.material.opacity = m === 'raiox' ? 0.18 : 1; o.material.depthWrite = m !== 'raiox';
+  });
+  document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === m)));
+}
+let currentK = 0;
+document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+// ---------- lista de peças, seleção e destaque ----------
+const list = document.getElementById('parts'), info = document.getElementById('info');
+let selected = null;
+function select(p) {
+  selected = p;
+  parts.forEach((q) => q.g.traverse((o) => { if (o.isMesh && o.material.emissive && o.material !== amberMat) o.material.emissive.set(q === p ? '#2a4a7a' : '#000000'); }));
+  list.querySelectorAll('button').forEach((b) => b.setAttribute('aria-current', String(b.dataset.id === p?.id)));
+  info.innerHTML = p ? `<h2>${p.nome}</h2><p>${p.g.userData.desc}</p>` : '<h2>Clique numa peça</h2><p>Veja o que ela faz e por que foi escolhida.</p>';
+}
+for (const p of parts) {
+  const li = document.createElement('li');
+  li.innerHTML = `<button type="button" data-id="${p.id}"><span class="sw" style="background:${p.cor}"></span>${p.nome}</button>`;
+  li.firstChild.addEventListener('click', () => select(selected === p ? null : p));
+  list.append(li);
+}
+// separa os materiais compartilhados para o destaque não "vazar" entre peças
+for (const p of parts) p.g.traverse((o) => { if (o.isMesh && o.material !== amberMat && !o.material.map) o.material = o.material.clone(); });
+
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let down = null;
+renderer.domElement.addEventListener('pointerdown', (e) => (down = [e.clientX, e.clientY]));
+renderer.domElement.addEventListener('pointerup', (e) => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hits = ray.intersectObjects(parts.map((p) => p.g), true)
+    .filter((h) => !(mode === 'raiox' && shells.some((s) => s.g === h.object.userData.part)));
+  const g = hits[0]?.object.userData.part;
+  select(parts.find((p) => p.g === g) || null);
+});
+
+// ---------- laço ----------
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(view); resize();
+const ease = (x) => 1 - Math.pow(1 - x, 3);
+renderer.setAnimationLoop((t) => {
+  const k = reduce ? 1 : Math.min(1, (t - t0) / 700);
+  currentK = from + (to - from) * ease(k);
+  if (k < 1) camera.position.lerpVectors(camFrom, camTo, ease(k));
+  floor.position.y = -54 - 50 * currentK; // o chão desce para a base e o alto-falante aparecerem
+  for (const p of parts) p.g.position.copy(p.g.userData.explode).multiplyScalar(currentK);
+  drawEye(t);
+  controls.update();
+  renderer.render(scene, camera);
+});
+window.__zelo = { parts, setMode, select }; // usado só para conferir o modelo
+</script>
+</body>
+</html>

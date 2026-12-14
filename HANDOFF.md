@@ -53,8 +53,8 @@ Construir o **Zelo**, um assistente de bem-estar com personagem **original**, em
 | Tela de crise (CVV 188 / SAMU 192) e pergunta do corpo | ✅ Janela real | — |
 | `Ctrl+D` com os 6 estados | ✅ Janela real | Transições passam por valores intermediários |
 | `prefers-reduced-motion` | ✅ Emulado via DevTools | 0 animações ativas |
-| Auditoria de acessibilidade | ❌ Não feita | — |
-| Novo design amigável | ❌ Não iniciado | Seção 7 |
+| Auditoria de acessibilidade | ✅ Feita (`AUDITORIA-A11Y.md`) | 9 problemas corrigidos; teclado testado na janela; NVDA pendente |
+| Novo design amigável | ✅ Bichinho creme + tema claro (Etapa 3) | 6 estados e resumo conferidos na janela real; esboços em `design/` |
 | RAG físico e psicológico | ❌ Não iniciado | Seção 8 |
 
 ---
@@ -107,6 +107,7 @@ Construir o **Zelo**, um assistente de bem-estar com personagem **original**, em
 | Gatilho | Só perguntar, 1 vez por sessão | Não ser invasivo |
 | Servir arquivos | Protocolo `app://` | `file://` não permite `fetch` do wasm |
 | Pasta `vendor/` | Fora do Git, gerada pelo `postinstall` | Mantém o repositório leve |
+| Design do personagem | **Bichinho de bolso** (2026-12-14): corpo em gota **creme** (cor escolhida na Etapa 3a; menta descartada por lembrar o Mike Wazowski), olho único grande, orelhas-antena âmbar, bracinhos e pezinhos | Escolha do Daniel; modelo 3D em `hardware/zelo-portatil/`. A Etapa 3 deve levar este visual para o app |
 
 ---
 
@@ -138,11 +139,11 @@ Debug: `Ctrl+D` na janela. Logs do app aparecem no terminal (`[bridge]`, `[camer
 4. Calibrar limiares (`expressionSignal` em `dialog.js`) com o painel `Ctrl+D`: anotar valores com rosto neutro, sorrindo, olhos semicerrados e boca para baixo.
 - **Pronto quando:** tabela da seção 2 sem ⚠️ (ou com o motivo registrado).
 
-### Etapa 2 — Auditoria de acessibilidade (≈30 min)
+### Etapa 2 — Auditoria de acessibilidade ✅ feita em 2026-12-14
 - **Fazer:** contraste de todos os pares de cor (mínimo 4,5:1 para texto), percurso só com Tab/Shift+Tab/Enter, foco visível em tudo, `aria-live` no balão, rótulos dos botões da escala ("Dor 1 de 10"), alvo de toque ≥ 44 px.
 - **Pronto quando:** relatório com problema, impacto e correção; correções aplicadas e testadas.
 
-### Etapa 3 — Novo design amigável (≈2–3 h, em 3 passos com aprovação)
+### Etapa 3 — Novo design amigável ✅ feita em 2026-12-14 (bichinho creme)
 Detalhes na seção 7.
 1. **3a. Esboço:** 2 ou 3 propostas do novo rosto e corpo em SVG estático (arquivo separado, sem mexer no app). Daniel escolhe.
 2. **3b. Tema:** aplicar paleta, tipografia e formas na interface (tema claro por padrão, escuro opcional).
@@ -270,6 +271,7 @@ Em aberto: o sinal de desânimo (`mouthDown` > 0,25 ou `browInnerUp` > 0,35) nã
 | Arquivo | Função |
 |---|---|
 | `ARQUITETURA.md` | Diagramas e explicação do sistema |
+| `AUDITORIA-A11Y.md` | Auditoria WCAG 2.1 AA (Etapa 2) |
 | `zelo-app/main.js` | Janela, protocolo `app://`, permissões, bloqueio de rede |
 | `zelo-app/renderer/js/dialog.js` | Máquina de estados, textos (`TEXT`), check-in, risco, resumo |
 | `zelo-app/renderer/js/face.js` | MediaPipe e sinais de expressão |
