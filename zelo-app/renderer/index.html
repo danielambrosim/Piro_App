@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:">
+  <title>Zelo</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-dot" aria-hidden="true"></span>Zelo</div>
+    <div class="status" role="status" aria-live="polite">
+      <span class="status-dot" id="statusDot" data-kind="off"></span>
+      <span id="statusText">Câmera desligada</span>
+    </div>
+    <div class="controls">
+      <button id="btnCamera" class="btn btn-primary" type="button">Ligar câmera</button>
+      <button id="btnMute" class="btn" type="button" aria-pressed="false">Som ligado</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- Zelo -->
+    <section class="panel zelo-panel" aria-label="Zelo">
+      <div class="zelo-stage">
+        <svg id="zelo" data-state="idle" viewBox="0 0 240 320" role="img" aria-label="Zelo, robô-lanterna de um olho só">
+          <defs>
+            <radialGradient id="gGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="var(--glow)" stop-opacity=".75"/>
+              <stop offset="100%" stop-color="var(--glow)" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="gMetal" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stop-color="#3c4a63"/>
+              <stop offset="100%" stop-color="#1f2838"/>
+            </linearGradient>
+            <linearGradient id="gGlass" x1="0" x2="1" y1="0" y2="1">
+              <stop offset="0%" stop-color="#1b2a40"/>
+              <stop offset="100%" stop-color="#0e1726"/>
+            </linearGradient>
+            <clipPath id="eyeClip"><circle cx="120" cy="165" r="50"/></clipPath>
+          </defs>
+
+          <g class="zelo-body">
+            <circle class="zelo-halo" cx="120" cy="165" r="118" fill="url(#gGlow)"/>
+            <!-- alça -->
+            <path class="zelo-handle" d="M88 52 C88 14 152 14 152 52" fill="none" stroke="#56647d" stroke-width="9" stroke-linecap="round"/>
+            <!-- tampa -->
+            <rect x="62" y="48" width="116" height="30" rx="12" fill="url(#gMetal)"/>
+            <rect x="80" y="40" width="80" height="12" rx="6" fill="#4a5872"/>
+            <!-- vidro -->
+            <rect x="54" y="78" width="132" height="174" rx="34" fill="url(#gGlass)" stroke="#56647d" stroke-width="6"/>
+            <rect class="zelo-ribs" x="54" y="78" width="132" height="174" rx="34" fill="none" stroke="var(--glow)" stroke-opacity=".18" stroke-width="2"/>
+            <!-- olho -->
+            <g class="zelo-eye" clip-path="url(#eyeClip)">
+              <circle cx="120" cy="165" r="50" fill="#f6efe0"/>
+              <g class="zelo-iris">
+                <circle cx="120" cy="165" r="27" fill="var(--glow)"/>
+                <circle class="zelo-pupil" cx="120" cy="165" r="12" fill="#0b1220"/>
+                <circle cx="130" cy="154" r="6" fill="#fff" opacity=".9"/>
+              </g>
+              <ellipse class="zelo-lid zelo-lid-top" cx="120" cy="96" rx="80" ry="44" fill="url(#gMetal)"/>
+              <ellipse class="zelo-lid zelo-lid-bottom" cx="120" cy="236" rx="80" ry="44" fill="url(#gMetal)"/>
+            </g>
+            <circle cx="120" cy="165" r="50" fill="none" stroke="#56647d" stroke-width="5"/>
+            <!-- base com barras de voz -->
+            <rect x="66" y="250" width="108" height="34" rx="12" fill="url(#gMetal)"/>
+            <g class="zelo-voice" fill="var(--glow)">
+              <rect x="94"  y="261" width="6" height="12" rx="3"/>
+              <rect x="105" y="261" width="6" height="12" rx="3"/>
+              <rect x="116" y="261" width="6" height="12" rx="3"/>
+              <rect x="127" y="261" width="6" height="12" rx="3"/>
+              <rect x="138" y="261" width="6" height="12" rx="3"/>
+            </g>
+            <rect x="84" y="284" width="72" height="10" rx="5" fill="#2a3447"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="bubble" id="bubble" aria-live="polite">
+        <p id="bubbleText">Oi! Eu sou o Zelo.</p>
+        <p class="bubble-note" id="voiceNote" hidden></p>
+      </div>
+
+      <div class="pain" id="painBox" hidden>
+        <div class="pain-scale" role="group" aria-label="Escala de dor de 1 a 10">
+          <button type="button" data-pain="1">1</button><button type="button" data-pain="2">2</button>
+          <button type="button" data-pain="3">3</button><button type="button" data-pain="4">4</button>
+          <button type="button" data-pain="5">5</button><button type="button" data-pain="6">6</button>
+          <button type="button" data-pain="7">7</button><button type="button" data-pain="8">8</button>
+          <button type="button" data-pain="9">9</button><button type="button" data-pain="10">10</button>
+        </div>
+        <div class="pain-legend"><span>1–3 leve</span><span>4–6 moderada</span><span>7–10 alta</span></div>
+      </div>
+
+      <div class="summary" id="summaryBox" hidden>
+        <p id="summarySaid"></p>
+        <ul id="summaryTips"></ul>
+      </div>
+
+      <div class="choices" id="choiceBox" role="group" aria-label="Respostas" hidden></div>
+
+      <form class="write" id="textBox" hidden>
+        <label for="feelText" class="sr-only">Conte o que está acontecendo (opcional)</label>
+        <textarea id="feelText" rows="3" maxlength="600" placeholder="Escreva aqui, se quiser…"></textarea>
+        <div class="write-actions">
+          <button type="button" class="btn" id="btnSkipText">Pular</button>
+          <button type="submit" class="btn btn-primary">Continuar</button>
+        </div>
+      </form>
+
+      <button id="btnRestart" class="btn" type="button" hidden>Conversar de novo</button>
+    </section>
+
+    <!-- Câmera -->
+    <section class="panel cam-panel" aria-label="Câmera">
+      <div class="cam" id="cam" data-scan="off">
+        <video id="video" playsinline muted></video>
+        <canvas id="overlay"></canvas>
+        <svg class="cam-guide" viewBox="0 0 640 480" aria-hidden="true">
+          <ellipse cx="320" cy="235" rx="130" ry="170"/>
+          <path d="M40 90 V40 H90 M550 40 H600 V90 M600 390 V440 H550 M90 440 H40 V390"/>
+        </svg>
+        <div class="cam-scanline" aria-hidden="true"></div>
+
+        <div class="cam-notice" id="camNotice">
+          <p class="cam-notice-title">Antes de ligar a câmera</p>
+          <p>O Zelo usa a câmera só para ver se você está na frente dele. A imagem fica neste computador: nada é gravado nem enviado.</p>
+          <button id="btnConsent" class="btn btn-primary" type="button">Ligar câmera</button>
+        </div>
+        <div class="cam-error" id="camError" hidden>
+          <p id="camErrorText"></p>
+          <button id="btnRetry" class="btn" type="button">Tentar de novo</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="disclaimer">Demonstração. Não substitui avaliação profissional.</footer>
+
+  <aside class="debug" id="debug" hidden aria-label="Modo debug">
+    <p class="debug-title">Debug <kbd>Ctrl+D</kbd></p>
+    <div class="debug-states">
+      <button type="button" data-mood="idle">idle</button>
+      <button type="button" data-mood="scan">scan</button>
+      <button type="button" data-mood="curious">curious</button>
+      <button type="button" data-mood="happy">happy</button>
+      <button type="button" data-mood="worried">worried</button>
+      <button type="button" data-mood="speaking">speaking</button>
+      <button type="button" id="btnForceCheckin" class="debug-wide">forçar check-in no próximo scan</button>
+    </div>
+    <pre id="debugInfo"></pre>
+  </aside>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
