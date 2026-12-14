@@ -229,6 +229,7 @@ export function createDialog(ui) {
         });
         break;
       case S.OFFER_CHECKIN:
+        smileMax = 0; // depois do convite, "que bom ver esse sorriso" soaria fora de contexto
         ui.say(TEXT.offer[offerKind], 'curious');
         ui.showChoices([{ id: 'yes', label: TEXT.offerYes }, { id: 'no', label: TEXT.offerNo }]);
         break;

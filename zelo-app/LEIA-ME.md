@@ -60,8 +60,10 @@ por sessão de câmera: "Pode ser impressão minha… Quer conversar um pouco?"
   Com palavra de risco → tela de apoio com CVV 188, SAMU 192 e a sugestão de chamar alguém de confiança.
 - Enquanto a pessoa escreve ou lê o resumo, sair da câmera **não pausa** a conversa.
 - A ponte (`bridge.js`) recebe só sorriso, sobrancelha franzida e boca aberta; sinais de humor não saem do app.
-- **Limiares** (`expressionSignal` em `dialog.js`) foram escolhidos à mão. Calibre com o painel `Ctrl+D`, que mostra
-  os valores ao vivo, antes de qualquer uso real.
+- **Limiares** (`expressionSignal` em `dialog.js`). Calibração com 1 rosto (14/12/2026):
+  olhos fechando 0,34 neutro → 0,60 semicerrado (limiar 0,45 ok); sorriso 0,91 sorrindo.
+  O sinal de **desânimo quase não dispara**: boca p/ baixo ficou 0 e sobrancelha interna ≤ 0,16 (limiar 0,35).
+  Não foi baixado com base em 1 pessoa só; precisa de mais rostos antes de qualquer uso real.
 - Para testar sem precisar parecer cansado: `Ctrl+D` → "forçar check-in no próximo scan".
 
 ## Privacidade e limites
@@ -83,5 +85,14 @@ por sessão de câmera: "Pode ser impressão minha… Quer conversar um pouco?"
 | Escala 1–10 | Teste 2, 5 e 9 → conselho leve, moderado e alto (este último recomenda procurar profissional). `npm test` cobre os 10 valores. |
 | Fala pt-BR e mudo | Ouça a saudação. Clique em "Som ligado" para mudar para "Som desligado": a fala para na hora. |
 | Luz da webcam | "Desligar câmera" → a luz apaga e o terminal mostra `[camera] trilhas paradas: ended`. |
-| Offline | Desligue o Wi-Fi/cabo e rode `npm start`: tudo funciona igual. |
+| Offline | Desligue o Wi-Fi/cabo e rode `npm start`: tudo funciona igual. Sem mexer na rede do PC: `npx electron . --proxy-server=127.0.0.1:9` (proxy morto). |
 | Ponte | O terminal mostra linhas `[bridge] {...}` a cada mudança de estado. |
+
+## Resultado dos testes na janela real (14/12/2026)
+
+Tudo passou: faixa alta (8), mudo (fala seguinte fica muda), `Ctrl+D` com os 6 estados, `prefers-reduced-motion`
+(0 animações), tela de crise, pergunta do corpo, luz da webcam apagando, conversa completa sem rede (proxy morto)
+e convite ao check-in disparando sem forçar. Rosto detectado em 0,5 s com o modelo carregado (2,5 s no primeiro uso,
+incluindo carregar o modelo).
+
+Bug corrigido: depois do convite ao check-in, a escala de dor dizia "Que bom ver esse sorriso". Teste novo cobre isso (12 testes).

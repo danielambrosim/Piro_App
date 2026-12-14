@@ -42,17 +42,17 @@ Construir o **Zelo**, um assistente de bem-estar com personagem **original**, em
 | Detecção de rosto (MediaPipe local) | ✅ Funciona | "Rosto detectado" e oval verde na janela real |
 | Conversa IDLE → … → ADVICE, pausa sem rosto | ✅ Funciona | Janela real + testes automáticos |
 | Escala 1–10: leve e moderada | ✅ Janela real | 2 → leve, 5 → moderada |
-| Escala 1–10: alta | ⚠️ Só nos testes automáticos | Falta testar na janela |
+| Escala 1–10: alta | ✅ Janela real | 8 → alta, com 192 |
 | Voz pt-BR | ✅ Funciona | Achou "Microsoft Daniel - Portuguese (Brazil)" |
-| Botão de mudo | ⚠️ Não testado na janela | Código pronto |
+| Botão de mudo | ✅ Janela real | Fala seguinte fica muda; volta ao religar |
 | Parar câmera libera a trilha | ✅ Funciona | Log `[camera] trilhas paradas: ended` |
-| Luz da webcam apaga | ⚠️ Não conferido a olho | Precisa do Daniel |
-| Offline (rede desligada) | ⚠️ Não testado | Bloqueio de rede em 2 camadas existe |
-| Check-in emocional (convite, 4 perguntas, texto, resumo) | ✅ Janela real (forçado pelo `Ctrl+D`) | 11/11 testes passam |
-| Convite ao check-in sem forçar | ⚠️ Não testado | Limiares escolhidos à mão; precisam de calibração |
-| Tela de crise (CVV 188 / SAMU 192) e pergunta do corpo | ⚠️ Só nos testes automáticos | — |
-| `Ctrl+D` com os 6 estados | ⚠️ Não testado na janela | — |
-| `prefers-reduced-motion` | ⚠️ Não testado | Regra CSS existe |
+| Luz da webcam apaga | ✅ Conferido pelo Daniel | — |
+| Offline | ✅ Janela real | App com proxy morto (`--proxy-server=127.0.0.1:9`): modelo carregou e conversa completa |
+| Check-in emocional (convite, 4 perguntas, texto, resumo) | ✅ Janela real | 12/12 testes passam |
+| Convite ao check-in sem forçar | ✅ Cansaço dispara / ⚠️ desânimo quase não dispara | Calibração com 1 rosto (seção 9) |
+| Tela de crise (CVV 188 / SAMU 192) e pergunta do corpo | ✅ Janela real | — |
+| `Ctrl+D` com os 6 estados | ✅ Janela real | Transições passam por valores intermediários |
+| `prefers-reduced-motion` | ✅ Emulado via DevTools | 0 animações ativas |
 | Auditoria de acessibilidade | ❌ Não feita | — |
 | Novo design amigável | ❌ Não iniciado | Seção 7 |
 | RAG físico e psicológico | ❌ Não iniciado | Seção 8 |
@@ -115,7 +115,7 @@ Construir o **Zelo**, um assistente de bem-estar com personagem **original**, em
 ```powershell
 cd zelo-app
 npm install   # instala e copia wasm + modelo para renderer/vendor (única etapa com internet)
-npm test      # 11 testes da conversa
+npm test      # 12 testes da conversa
 npm start     # abre o app
 ```
 
@@ -129,9 +129,9 @@ Debug: `Ctrl+D` na janela. Logs do app aparecem no terminal (`[bridge]`, `[camer
 
 ### Etapa 0 — Conferir o ponto de partida (≈10 min)
 - **Fazer:** `npm install`, `npm test`, `npm start`. Ligar a câmera.
-- **Pronto quando:** 11/11 testes passam e a janela mostra "Rosto detectado".
+- **Pronto quando:** 12/12 testes passam e a janela mostra "Rosto detectado".
 
-### Etapa 1 — Fechar pendências da Fase 1 (≈40 min)
+### Etapa 1 — Fechar pendências da Fase 1 ✅ feita em 2026-12-14
 1. Testar na janela: faixa alta (7–10), mudo, `Ctrl+D` com os 6 estados, tela de crise, pergunta do corpo.
 2. Teste offline: desligar Wi-Fi e cabo, `npm start`, conversa completa.
 3. Conferir a olho que a luz da webcam apaga.
@@ -261,7 +261,7 @@ intake (respostas)
 | LGPD (biometria e saúde) | Nada salvo nem enviado; revisão jurídica antes de qualquer uso público |
 | Semelhança com personagem protegido | Regras da seção 7.3 e checagem antes de aprovar |
 
-Em aberto: o tema escuro continua como opção? Quantas fontes entram na primeira versão da base?
+Em aberto: o sinal de desânimo (`mouthDown` > 0,25 ou `browInnerUp` > 0,35) não disparou com o rosto do Daniel (máx. 0 e 0,16); calibrar com mais pessoas antes de mudar. O tema escuro continua como opção? Quantas fontes entram na primeira versão da base?
 
 ---
 
@@ -274,7 +274,7 @@ Em aberto: o tema escuro continua como opção? Quantas fontes entram na primeir
 | `zelo-app/renderer/js/dialog.js` | Máquina de estados, textos (`TEXT`), check-in, risco, resumo |
 | `zelo-app/renderer/js/face.js` | MediaPipe e sinais de expressão |
 | `zelo-app/renderer/js/main.js` | Orquestração e eventos da interface |
-| `zelo-app/tests/dialog.test.mjs` | 11 testes |
+| `zelo-app/tests/dialog.test.mjs` | 12 testes |
 | `zelo-app/LEIA-ME.md` | Como rodar, testar e o que mudou |
 
 ---

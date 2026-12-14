@@ -196,3 +196,15 @@ test('corpo "bem" encerra com mensagem e volta ao início', () => {
   assert.equal(d.state, S.IDLE);
   mock.timers.reset();
 });
+
+test('depois do check-in, a escala de dor não comenta sorriso', () => {
+  mock.timers.enable({ apis: ['setTimeout'] });
+  const u = ui2(); const d = createDialog(u); d.start(); d.cameraChanged(true);
+  d.debugForceCheckin();
+  toScanEnd(d, Array(20).fill({ ...neutral, smile: 0.8 }));
+  assert.equal(d.state, S.OFFER_CHECKIN);
+  d.choose('no');
+  assert.equal(d.state, S.ASK_PAIN);
+  assert.equal(u.log.said.at(-1), TEXT.askPain);
+  mock.timers.reset();
+});
